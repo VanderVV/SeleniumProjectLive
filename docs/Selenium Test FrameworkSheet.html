@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Selenium Framework  Keyword Sheet</title>
+<style>
+  @page { size: A4; margin: 6mm; }
+  * { box-sizing: border-box; }
+  body { font: 8.0pt/1.26 "Segoe UI", Arial, sans-serif; color: #1a2233; margin: 0; }
+  header { background: #12305a; color: #fff; padding: 7px 11px; border-radius: 5px; display: flex; justify-content: space-between; align-items: baseline; }
+  header h1 { font-size: 13.5pt; margin: 0; }
+  header span { font-size: 8pt; opacity: .85; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .box { border: 1px solid #c9d3e3; border-radius: 5px; padding: 5px 8px; break-inside: avoid; }
+  .box.full { grid-column: 1 / -1; }
+  h2 { font-size: 9.3pt; margin: 0 0 3px; color: #12305a; text-transform: uppercase; letter-spacing: .03em; }
+  ul { margin: 0; padding-left: 13px; }
+  li { margin: 0 0 1.5px; }
+  b { color: #0b3d91; }
+  code { font: 7.8pt Consolas, monospace; background: #eef2f9; padding: 0 3px; border-radius: 3px; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; font-size: 8pt; }
+  .flow div { background: #e7eefb; border: 1px solid #b9c8e4; border-radius: 4px; padding: 2px 6px; }
+  .flow .arrow { background: none; border: none; padding: 0; color: #5b6b86; }
+  .flow .rep { background: #fde8ef; border-color: #f1b5c8; }
+  .flow .cfg { background: #e4f6e9; border-color: #a9d9b7; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 1.5px 4px; vertical-align: top; border-bottom: 1px solid #e4e9f2; }
+  td:first-child { width: 38%; }
+  .qa td:first-child { width: 36%; font-weight: 600; color: #0b3d91; }
+  .pitch { background: #fff8e1; border-color: #f0d98a; font-style: italic; }
+  .warn { background: #fff1f1; border-color: #efb5b5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Selenium Test Framework  Keyword Sheet</h1>
+  <span>Java 17 &middot; Maven &middot; TestNG &middot; Selenium 4.21 &middot; Allure 2.27 &middot; Extent 5.1</span>
+</header>
+
+<div class="grid">
+
+  <div class="box pitch full">
+    <h2>30-second pitch</h2>
+    "I built a Selenium framework in Java 17 with Maven and TestNG. Tests call one reusable actions class, so a step reads like
+    <code>actions.click("id=login")</code>. Every action is logged automatically to <b>both Allure and Extent</b> with screenshots.
+    Credentials live outside the code and are <b>masked in the reports</b>. It runs <b>in parallel</b>, supports
+    <b>data-driven tests</b> from CSV, and I can switch the site under test with <b>one setting</b>."
+  </div>
+
+  <div class="box full">
+    <h2>How it fits together</h2>
+    <div class="flow">
+      <div>Test class</div><div class="arrow">&rarr;</div>
+      <div>BaseTest <small>(browser per test)</small></div><div class="arrow">&rarr;</div>
+      <div><b>ElementActions</b></div><div class="arrow">&rarr;</div>
+      <div>Locators</div><div>DriverFactory <small>(ThreadLocal)</small></div>
+      <div class="cfg">Config</div><div class="cfg">Secrets</div><div class="arrow">&rarr;</div>
+      <div class="rep">StepLogger</div><div class="arrow">&rarr;</div>
+      <div class="rep">Allure</div><div class="rep">Extent</div>
+    </div>
+    <div style="margin-top:3px">Around it: <b>TestListener</b> (report lifecycle + failure screenshot), <b>RetryAnalyzer</b> (re-run failures, default 0),
+      <b>testng.xml</b> (what runs, parallel threads), <b>pom.xml</b> (timestamp, report folders, AspectJ agent for Allure <code>@Step</code>).</div>
+  </div>
+
+  <div class="box">
+    <h2>What it can do</h2>
+    <ul>
+      <li><b>Actions:</b> click, double/right/JS click, hover, scroll, <code>sendText</code>, append, keys, <code>clear</code>, dropdown by text / value / index / contains, checkbox, alerts, frames, windows, waits</li>
+      <li><b>Locator strings:</b> <code>id= css= xpath= name= class= tag= text=</code> or a plain css / xpath</li>
+      <li><b>Reports:</b> Allure + Extent per run, in <code>reports/Selenium_Execution_Report_&lt;timestamp&gt;</code> &mdash; history kept</li>
+      <li><b>Screenshots:</b> <code>actions.takeScreenshot("name")</code> anywhere + automatic on failure</li>
+      <li><b>Environments:</b> <code>env=</code> in config, or <code>-Dbase.url=</code></li>
+      <li><b>Secrets:</b> <code>sendSecret</code> + <code>Secrets.get(key)</code>; shown as ******** in reports</li>
+      <li><b>Data-driven:</b> <code>@DataProvider</code> reads a CSV; one method &rarr; 7 scenarios, each its own browser and report entry</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h2>Design decisions &mdash; and why</h2>
+    <ul>
+      <li><b>Explicit waits only</b> &mdash; no <code>Thread.sleep</code>; implicit waits clash with explicit ones</li>
+      <li><b>ThreadLocal driver</b> &mdash; each parallel test owns its browser</li>
+      <li><b>One StepLogger</b> &mdash; tests stay clean, reports can't drift apart</li>
+      <li><b>Secrets by KEY</b> &mdash; CSV and tests hold keys; values sit in a git-ignored file or env vars (CI)</li>
+      <li><b>Listeners auto-registered</b> (META-INF/services) so single-test runs still get reports</li>
+      <li><b>Allure results cleaned each run</b> &mdash; no stale data leaking in</li>
+      <li><b>Two reports:</b> Allure for the team dashboard, Extent = one shareable HTML file</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h2>Bug story &mdash; tell this one</h2>
+    <ul>
+      <li><b>Symptom:</b> parallel tests failed with "session is null" / "browser died", then passed on retry</li>
+      <li><b>Cause:</b> TestNG shares one class instance across threads, so my <code>actions</code> field (holding a driver) was shared &mdash; tests drove each other's browsers</li>
+      <li><b>Fix:</b> <code>ElementActions</code> now asks <code>DriverFactory</code> for the <i>current thread's</i> driver on every call &mdash; stateless, safe to share</li>
+      <li><b>Lesson:</b> retries hid a real concurrency bug &mdash; look at why it failed</li>
+    </ul>
+  </div>
+
+  <div class="box">
+    <h2>Commands</h2>
+    <table>
+      <tr><td><code>mvn verify</code></td><td>run everything + build both reports</td></tr>
+      <tr><td><code>-Dheadless=true</code></td><td>no browser window</td></tr>
+      <tr><td><code>-Denv=herokuapp</code></td><td>pick a named site</td></tr>
+      <tr><td><code>-Dbase.url=https://...</code></td><td>one-off URL</td></tr>
+      <tr><td><code>-Dtest=Class#method</code></td><td>one test (<code>+</code> for several)</td></tr>
+      <tr><td><code>-Dgroups=expected-failure</code></td><td>only the 2 deliberate failures</td></tr>
+      <tr><td><code>-Dmaven.test.failure.ignore=true</code></td><td>still build reports when tests fail</td></tr>
+    </table>
+    <div style="margin-top:2px">Open Allure from IntelliJ: right-click <code>allure-maven.html</code> &rarr; Open in Browser.</div>
+  </div>
+
+  <div class="box full">
+    <h2>Likely questions &mdash; short answers</h2>
+    <table class="qa">
+      <tr><td>Why explicit waits?</td><td>Wait for a condition, not a fixed time. Faster, less flaky; mixing with implicit waits gives unpredictable timeouts.</td></tr>
+      <tr><td>How do you run in parallel?</td><td><code>parallel="methods"</code> in <code>testng.xml</code> + ThreadLocal driver (+ <code>data-provider-thread-count</code> for data-driven rows).</td></tr>
+      <tr><td>A flaky test &mdash; what do you do?</td><td>Find the cause first (locator, missing wait, shared state). Retry is a last resort, and I log it so it isn't hidden.</td></tr>
+      <tr><td>How would it run in CI?</td><td><code>mvn verify -Dheadless=true</code>; secrets from environment variables; publish the report folder as an artifact.</td></tr>
+      <tr><td>How do you keep passwords safe?</td><td>Git-ignored file or env vars, <code>sendSecret</code>, and automatic masking of any known secret in step names and failure messages.</td></tr>
+      <tr><td>Add a new site?</td><td>One line in <code>config.properties</code>: <code>env.&lt;name&gt;.url=...</code>, then <code>-Denv=&lt;name&gt;</code>.</td></tr>
+      <tr><td>What would you add next?</td><td>Page Objects per screen, API calls for test setup, Docker / Selenium Grid, a CI pipeline.</td></tr>
+    </table>
+  </div>
+
+  <div class="box warn full">
+    <h2>Be honest about</h2>
+    <ul>
+      <li>Demoed on practice sites (the-internet.herokuapp.com, SauceDemo). The earlier <b>HotelRooms</b> project is the Page Object / booking-flow one.</li>
+      <li>Suite = <b>21 tests</b>: 19 pass, <b>2 fail on purpose</b> (element not found, wrong validation) to show failure screenshots and reports.</li>
+      <li>Page Objects, CI and Grid are <b>next steps</b>, not built yet. If unsure about a detail, say "I'd check the code" rather than guess.</li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>

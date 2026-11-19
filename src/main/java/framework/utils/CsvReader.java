@@ -18,46 +18,17 @@ public final class CsvReader {
     private CsvReader() {
     }
 
-    /**
-     * Same as {@link #read(String)} but keeps only the picked rows. Accepts "5", "2,5", "3-5", "1,4-6", or text
-     * found in the description. Numbers match the "test_id" column when the file has one, otherwise the 1-based
-     * row position (header not counted). Blank/null = every row.
-     */
+    /** Same as {@link #read(String)} but keeps only the picked rows (see {@link RowFilter#apply}). */
     public static Object[][] read(String classpathFile, String rows) {
-        Object[][] all = read(classpathFile);
-        if (rows == null || rows.isBlank()) return all;
+        return RowFilter.apply(classpathFile, readHeader(classpathFile), read(classpathFile), rows);
+    }
 
-        java.util.List<String> header = java.util.Arrays.asList(readHeader(classpathFile));
-        int idCol = header.indexOf("test_id");
-        int descCol = header.indexOf("description");
-        if (descCol < 0) descCol = idCol >= 0 ? 1 : 0;
-
-        java.util.Set<Integer> wanted = new java.util.TreeSet<>();
-        boolean numeric = rows.matches("[\\d,\\-\\s]+");
-        if (numeric) {
-            for (String part : rows.split(",")) {
-                String[] range = part.trim().split("-");
-                int from = Integer.parseInt(range[0].trim());
-                int to = range.length > 1 ? Integer.parseInt(range[1].trim()) : from;
-                for (int i = from; i <= to; i++) wanted.add(i);
-            }
-        }
-        List<Object[]> picked = new ArrayList<>();
-        for (int i = 0; i < all.length; i++) {
-            boolean hit;
-            if (numeric) {
-                String id = idCol >= 0 ? String.valueOf(all[i][idCol]).trim() : String.valueOf(i + 1);
-                hit = id.matches("\\d+") && wanted.contains(Integer.parseInt(id));
-            } else {
-                hit = String.valueOf(all[i][descCol]).toLowerCase().contains(rows.trim().toLowerCase());
-            }
-            if (hit) picked.add(all[i]);
-        }
-        if (picked.isEmpty()) {
-            throw new IllegalArgumentException("csv.rows='" + rows + "' matched nothing in " + classpathFile
-                    + " (it has " + all.length + " data rows)");
-        }
-        return picked.toArray(new Object[0][]);
+    /**
+     * Reads the file and applies the row filter for THIS file: -Dcsv.rows.&lt;file name without .csv&gt;=1,2,5
+     * (e.g. csv.rows.login_users), falling back to the global -Dcsv.rows. Neither set = every row.
+     */
+    public static Object[][] readSelected(String classpathFile) {
+        return read(classpathFile, RowFilter.selectionFor(classpathFile));
     }
 
     private static String[] readHeader(String classpathFile) {
