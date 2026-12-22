@@ -20,6 +20,8 @@ public class ElementActionsTest extends BaseTest {
 
     private static final String SITE = Config.urlOf("herokuapp");
 
+    private static final String SITES = "https://www.investec.com";
+
     @Test(description = "sendText + click: valid login shows the success flash message")
     public void sendTextAndClick() {
         actions.open(SITE + "/login");
